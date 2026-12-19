@@ -84,6 +84,7 @@ pub mod transcript_search;
 pub mod trim;
 pub mod voiceover;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use filmcraft_edit::EditCtx;
@@ -461,7 +462,7 @@ impl History {
         self.redo.clear();
         n
     }
-    /// The History panel's Clear History: removes every undo and redo step. The project stays as
+    /// Clear History: removes every undo and redo step. The project stays as
     /// it is. Returns how many steps were removed.
     pub fn clear(&mut self) -> usize {
         let n = self.undo.len() + self.redo.len();
@@ -470,6 +471,20 @@ impl History {
         self.merge_key = None;
         n
     }
+}
+
+/// A snapshot taken at [`Session::edit_begin_checkpoint`] for atomic Keep/Rollback.
+/// Stores the project snapshot, editor state, and undo/redo stack depths so that
+/// [`Session::edit_rollback_checkpoint`] can restore the exact pre-checkpoint state
+/// with zero leftover undo entries, and [`Session::edit_commit_checkpoint`] can fold
+/// everything since the checkpoint into one undoable step.
+#[derive(Clone, Debug)]
+pub struct CheckpointData {
+    pub project: Arc<Project>,
+    pub state: EditorState,
+    pub undo_len: usize,
+    pub redo_len: usize,
+    pub label: String,
 }
 
 /// Source patching / track targeting (the track header "V1/A1" source buttons + target toggles).
@@ -663,6 +678,9 @@ pub struct Session {
     /// Runtime identity of the opened project, stable across edits/undo and renewed on replacement.
     pub project_instance: Arc<()>,
     pub history: History,
+    /// Checkpoint snapshots for atomic Keep/Rollback (edit.beginCheckpoint / commit / rollback).
+    pub checkpoints: HashMap<String, CheckpointData>,
+    pub next_checkpoint_id: u64,
     pub revision: u64,
     /// How many of those revisions changed only a sequence's time display format, which no picture
     /// or sound depends on; see [`Session::render_revision`].
@@ -933,6 +951,8 @@ impl Session {
             command_origin: None,
             media_stamps: Default::default(),
             media_scan: None,
+            checkpoints: HashMap::new(),
+            next_checkpoint_id: 0,
         }
     }
 
@@ -1576,6 +1596,67 @@ impl Session {
         }
     }
 
+    /// Begin an atomic checkpoint for Keep/Rollback. Snapshots the current project and editor
+    /// state without touching the undo stack. Returns a `checkpoint_id` token.
+    pub fn edit_begin_checkpoint(&mut self, label: Option<String>) -> Result<String> {
+        let id = format!("checkpoint-{}", self.next_checkpoint_id);
+        self.next_checkpoint_id += 1;
+        let label = label.unwrap_or_else(|| id.clone());
+        self.checkpoints.insert(id.clone(), CheckpointData {
+            project: Arc::clone(&self.project),
+            state: self.state.clone(),
+            undo_len: self.history.undo.len(),
+            redo_len: self.history.redo.len(),
+            label,
+        });
+        Ok(id)
+    }
+
+    /// Commit a checkpoint: fold all edits since beginCheckpoint into ONE undoable History step.
+    /// After commit, `edit.undo()` once restores the pre-checkpoint state.
+    pub fn edit_commit_checkpoint(&mut self, checkpoint_id: &str) -> Result<()> {
+        let data = self.checkpoints.remove(checkpoint_id)
+            .ok_or_else(|| EngineError::Other(format!("checkpoint not found: {checkpoint_id}")))?;
+
+        // Take all undo steps added since the checkpoint began
+        let since_checkpoint = self.history.undo.split_off(data.undo_len);
+
+        if !since_checkpoint.is_empty() {
+            // Push ONE undo step whose project snapshot is the pre-checkpoint state.
+            // Undoing it restores exactly how things were at beginCheckpoint.
+            self.history.undo.push((
+                format!("Checkpoint commit: {}", data.label),
+                data.project,
+                Some("edit.commitCheckpoint".to_string()),
+                None,
+            ));
+        }
+
+        Ok(())
+    }
+
+    /// Rollback a checkpoint: restore the exact pre-checkpoint project and editor state,
+    /// with zero leftover undo/redo entries.
+    pub fn edit_rollback_checkpoint(&mut self, checkpoint_id: &str) -> Result<()> {
+        let data = self.checkpoints.remove(checkpoint_id)
+            .ok_or_else(|| EngineError::Other(format!("checkpoint not found: {checkpoint_id}")))?;
+
+        // Restore project and editor state to the exact pre-checkpoint snapshot
+        self.project = data.project;
+        self.state = data.state;
+
+        // Truncate undo stack back to checkpoint length (all edits since begin are gone)
+        self.history.undo.truncate(data.undo_len);
+        // Clear redo stack to the checkpoint length too
+        self.history.redo.truncate(data.redo_len);
+        self.history.merge_key = None;
+
+        self.fix_state();
+        self.bump();
+
+        Ok(())
+    }
+
     pub fn undo(&mut self) -> Option<String> {
         self.close_held_pass();
         let step = self.history.undo.pop()?;
@@ -1969,6 +2050,8 @@ mod one_step_commands_tests;
 mod panels_tests;
 #[cfg(test)]
 mod par_tests;
+#[cfg(test)]
+mod checkpoint_tests;
 #[cfg(test)]
 mod paste_media_tests;
 #[cfg(test)]

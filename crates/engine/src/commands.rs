@@ -2272,6 +2272,21 @@ fn build() -> Vec<CommandSpec> {
         // ================= Edit =================
         cmd!("edit.undo", "Undo", ["Edit"], Some("Cmd+Z"), "{}", can_undo, |s, _| Ok(json!({"undone": s.undo()}))),
         cmd!("edit.redo", "Redo", ["Edit"], Some("Cmd+Shift+Z"), "{}", can_redo, |s, _| Ok(json!({"redone": s.redo()}))),
+        /// Atomic Keep/Rollback: beginCheckpoint snapshots state without touching the undo stack;
+        /// commitCheckpoint folds all edits since begin into ONE undoable step; rollbackCheckpoint
+        /// restores the exact pre-checkpoint state with zero leftover undo entries.
+        cmd!("edit.beginCheckpoint", "Begin Checkpoint", ["Edit"], None, r#"{"label":str?}"#, always, |s, p| {
+            let label = str_p(p, "label").map(|s| s.to_string());
+            s.edit_begin_checkpoint(label).map(|id| json!({"checkpoint_id": id, "ok": true}))
+        }),
+        cmd!("edit.commitCheckpoint", "Commit Checkpoint", ["Edit"], None, r#"{"checkpoint_id":str}"#, always, |s, p| {
+            let id = str_p(p, "checkpoint_id").ok_or_else(|| bad("edit.commitCheckpoint", "missing checkpoint_id"))?;
+            s.edit_commit_checkpoint(id).map(|_| json!({"ok": true}))
+        }),
+        cmd!("edit.rollbackCheckpoint", "Rollback Checkpoint", ["Edit"], None, r#"{"checkpoint_id":str}"#, always, |s, p| {
+            let id = str_p(p, "checkpoint_id").ok_or_else(|| bad("edit.rollbackCheckpoint", "missing checkpoint_id"))?;
+            s.edit_rollback_checkpoint(id).map(|_| json!({"ok": true}))
+        }),
         // the History panel menu; neither one changes the project or its unsaved state
         cmd!("history.deleteRedoable", "Delete Redoable Actions", [], None, "{}", can_redo, |s, _| Ok(json!({"deleted": s.history.delete_redoable()}))),
         cmd!("history.clear", "Clear History", [], None, "{}", has_history, |s, _| Ok(json!({"deleted": s.history.clear()}))),
@@ -4532,6 +4547,33 @@ fn build() -> Vec<CommandSpec> {
         query!("history.list", "List History", "{}", |s, _| Ok(
             json!({"undo": s.history.undo.iter().map(|h| &h.0).collect::<Vec<_>>(), "redo": s.history.redo.iter().map(|h| &h.0).collect::<Vec<_>>()})
         )),
+        query!(
+            "timeline.summary",
+            "Timeline Summary",
+            r#"{"item":id?}"#,
+            |s, p| {
+                let id = item_p(p, "item").or(s.state.active_sequence).ok_or(EngineError::NoSequence)?;
+                let q = s.project.sequence(id).ok_or(EngineError::NoSequence)?;
+                let rate = q.settings.frame_rate;
+                let video_clip_count: usize = q.video_tracks.iter().flat_map(|t| t.items.iter()).count();
+                let audio_clip_count: usize = q.audio_tracks.iter().flat_map(|t| t.items.iter()).count();
+                let playhead = s.state.playheads.get(&id).copied().unwrap_or(Tick(0));
+                Ok(json!({
+                    "sequence": id.0,
+                    "duration_ticks": q.duration(),
+                    "duration_seconds": q.duration().0 as f64 / TICKS_PER_SECOND as f64,
+                    "frame_rate": TICKS_PER_SECOND / rate.frame_duration().0,
+                    "video_tracks": q.video_tracks.len(),
+                    "audio_tracks": q.audio_tracks.len(),
+                    "video_clips": video_clip_count,
+                    "audio_clips": audio_clip_count,
+                    "playhead_ticks": playhead.0,
+                    "playhead_seconds": playhead.0 as f64 / TICKS_PER_SECOND as f64,
+                    "mark_in": q.mark_in.map(|m| m.0),
+                    "mark_out": q.mark_out.map(|m| m.0),
+                }))
+            }
+        ),
     ];
     crate::sequence_tools::splice(&mut v);
     v.extend(crate::captions::commands());
