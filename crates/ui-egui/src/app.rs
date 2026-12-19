@@ -514,6 +514,10 @@ impl FilmcraftApp {
             self.ui_error = Some(craft::platform::logs::crash::take_last().or(raised).unwrap_or_else(|| "unknown error".into()));
             self.playback.playing = false;
         }
+        // Keep/Rollback preview overlay: shows when edit.beginCheckpoint is active.
+        if !ctx.will_discard() {
+            panels::checkpoint_preview::show(self, &ctx);
+        }
         // Leaving Lined Script leaves Help's practice; its session goes once no example shows in Source either.
         if !ctx.will_discard() {
             if !self.ui.script.shown_in(ctx.cumulative_pass_nr()) {

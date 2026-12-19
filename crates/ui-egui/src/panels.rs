@@ -7,6 +7,7 @@ pub mod audio_fx_editor;
 pub mod caption_export;
 pub mod caption_import;
 pub(crate) mod chooser;
+pub(crate) mod checkpoint_preview;
 pub mod clip_dialogs;
 pub mod clip_mismatch;
 pub mod color_dialogs;
