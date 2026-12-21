@@ -42,6 +42,15 @@ if [ "${INSTALL_WASM_OPT:-0}" = "1" ] && ! command -v wasm-opt >/dev/null 2>&1; 
 fi
 
 # --- build (web crate only) -------------------------------------------------
+# Vercel Hobby caps a build at 45 minutes. The workspace uses
+# codegen-units=1 + thin LTO, which is too slow on the 2 vCPU builder for the
+# full filmcraft-web graph. Parallelize codegen and skip LTO for the web build
+# only; the wasm is slightly larger/slower, and this can be revisited with a
+# Pro build machine. The override is exported here so `cargo xtask web` (and
+# the cargo build it spawns) inherits it.
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS="${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-16}"
+export CARGO_PROFILE_RELEASE_LTO="${CARGO_PROFILE_RELEASE_LTO:-false}"
+
 log "cargo xtask web -> target/web/dist"
 cargo xtask web
 
