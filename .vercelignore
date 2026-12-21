@@ -1,0 +1,15 @@
+# Build output lives in target/web/dist, so exclude the heavy target subdirectories
+# but keep target/web eligible (the build regenerates it anyway).
+target/debug
+target/release
+target/deps
+target/incremental
+target/.fingerprint
+target/tmp
+target/wasm32-unknown-unknown/debug
+target/wasm32-unknown-unknown/release
+.git/
+node_modules/
+*.log
+.DS_Store
+.env*
