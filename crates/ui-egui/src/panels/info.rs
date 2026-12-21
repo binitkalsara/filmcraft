@@ -2,6 +2,7 @@
 
 use craft::ui::contract::{CaptionInk, Gap, LabelGap, MemoView, Pad, Props as _, Scroll, Show as _, ShowContainer as _};
 use craft::ui::display::{Divider, Elide, Text};
+use craft::ui::style::TypeRole;
 use craft::ui::form::{Field, FieldGroup};
 use craft::ui::layout_components::Stack;
 use craft::ui::runtime::env::with_env;
@@ -12,6 +13,13 @@ use crate::FilmcraftApp;
 fn line(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, value: String) {
     Field::new(label).value(value.clone()).show(ui, |ui, _| {
         Text::new(value.clone()).show(ui);
+    });
+}
+
+/// Mono (JetBrains Mono) variant for numeric readouts: durations, framerates, frame counts.
+fn line_mono(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, value: String) {
+    Field::new(label).value(value.clone()).show(ui, |ui, _| {
+        Text::new(value.clone()).role(TypeRole::Mono).show(ui);
     });
 }
 
@@ -49,7 +57,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         if let Some(media) = media {
                             if let Some(video) = &media.info.video {
                                 has_video = true;
-                                line(
+                                line_mono(
                                     ui,
                                     tl!("Video"),
                                     format!(
@@ -73,7 +81,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         }
                         // counted as the media counts its timecode, drop-frame when it does, as the Metadata panel's Media Duration
                         let df = media.is_some_and(|m| m.info.drop_frame_timecode);
-                        line(ui, tl!("Duration"), format_time(item.duration(), rate, df, super::time_display::current(app), 48000));
+                        line_mono(ui, tl!("Duration"), format_time(item.duration(), rate, df, super::time_display::current(app), 48000));
                     }
                     if let Some(seq) = sequence {
                         if item.is_some() {
@@ -82,7 +90,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         let name =
                             app.session.state.active_sequence.and_then(|id| app.session.project.item(id)).map(|item| item.name.clone()).unwrap_or_default();
                         Text::new(name).elide(Elide::End).automation_key("info.sequence").show(ui);
-                        line(
+                        line_mono(
                             ui,
                             tl!("Settings"),
                             format!(
@@ -112,7 +120,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                     }
                     Divider::horizontal().show(ui);
                     let (fps, queued) = app.holds.perf.unwrap_or((app.fps, app.frames.queue_len()));
-                    line(ui, tl!("UI"), tlf!("{fps} fps · {n} frames queued", fps = format!("{fps:.0}"), n = queued));
+                    line_mono(ui, tl!("UI"), tlf!("{fps} fps · {n} frames queued", fps = format!("{fps:.0}"), n = queued));
                 });
             },
         );

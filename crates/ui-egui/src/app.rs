@@ -456,6 +456,7 @@ impl FilmcraftApp {
         panels::meters::step(self, ctx, dt);
         panels::voiceover::step(self);
         self.theme.sync();
+        crate::framework::apply_binz_chrome(ctx);
         appearance::save_accepted(self);
         self.drain_control(ctx);
         self.handle_shortcuts(ctx);

@@ -101,14 +101,13 @@ pub(crate) fn info() -> AboutInfo {
     let code = || IconId::new("code");
     AboutInfo::new(
         crate::os_window::name(),
-        tl!("A clean-room, pure-Rust non-linear video editor. Part of the ArtCraft family.").to_owned(),
+        tl!("A clean-room, pure-Rust non-linear video editor. Part of Binz World.").to_owned(),
         crate::os_window::display_version(),
     )
-    .mark(wordmark())
     .community(AboutLink::new(tl!("Join the ArtCraft Discord").to_owned(), links::DISCORD).icon(IconId::new("chat")))
     .links([
         AboutLink::new("getartcraft.com", links::WEBSITE).icon(globe()),
-        AboutLink::new(tl!("FilmCraft on getartcraft.com").to_owned(), links::APP_PAGE).icon(globe()),
+        AboutLink::new("Binz Studio Video".to_owned(), links::APP_PAGE).icon(globe()),
         AboutLink::new(tl!("Source code on GitHub").to_owned(), links::GITHUB).icon(code()),
         AboutLink::new(tl!("Report an issue").to_owned(), links::ISSUES).icon(code()),
     ])

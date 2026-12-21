@@ -313,7 +313,7 @@ fn main() -> eframe::Result {
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
         graphics.abandon();
-        let _ = rfd::MessageDialog::new().set_title("FilmCraft").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("Binz Studio Video").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
         std::process::exit(1);
     }
     // The GPU export renderer creates its own wgpu instance with every backend; after a start
@@ -433,7 +433,7 @@ fn main() -> eframe::Result {
         }
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
-        let _ = rfd::MessageDialog::new().set_title("FilmCraft").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("Binz Studio Video").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
     }
     started
 }

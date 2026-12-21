@@ -12,7 +12,7 @@
   <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.filmcraft.png" width="128" height="128" alt="FilmCraft icon: an engraved owl on a purple tile">
 </p>
 
-<h1 align="center">FilmCraft</h1>
+<h1 align="center">Binz Studio Video</h1>
 
 <p align="center">
   <b>Video editing, color and sound; an open-source, professional non-linear video editor, built in pure Rust.</b>
@@ -20,7 +20,7 @@
 
 <p align="center">
   An open-source, modern non-linear video editing workflow: native on macOS, Windows and Linux, and in the browser via WebAssembly.<br>
-  By the ArtCraft team.
+  by Binz World
 </p>
 
 <p align="center">

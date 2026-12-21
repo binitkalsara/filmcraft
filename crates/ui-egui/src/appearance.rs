@@ -102,7 +102,7 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     };
     let slot = chosen.theme.slot(mode);
     let theme = if slot.is_app_default() { defaults.theme.slot(mode).clone() } else { slot.clone() };
-    let mut env = RootEnv::new().mode(chosen.mode).contrast(chosen.contrast).density(chosen.size).theme(theme).set(chosen.set).accent(accent(highlight));
+    let mut env = RootEnv::new().mode(chosen.mode).contrast(chosen.contrast).density(chosen.size).theme(theme).set(chosen.set).accent(accent(highlight).or_else(|| Rgba::from_hex("F59E0B")));
     env.motion = chosen.motion;
     env.text_size = chosen.text_size;
     env.sizes = Arc::clone(&SIZES);

@@ -454,7 +454,49 @@ pub fn field_focused(ctx: &Context, except: Option<Id>) -> bool {
 
 /// Gives `ui` the app's own egui style, for panel bodies and the group view: the pin lays them out in the dock's style.
 pub fn app_style(ui: &mut Ui) {
-    ui.set_style(ui.ctx().global_style());
+    // Binz World v1.0 layered dark surface ladder, applied to panel styles.
+    let mut style = (*ui.ctx().global_style()).clone();
+    let input = egui::Color32::from_rgb(0x0F, 0x14, 0x1B);
+    let surface = egui::Color32::from_rgb(0x16, 0x1B, 0x22);
+    let raised = egui::Color32::from_rgb(0x1B, 0x21, 0x30);
+    let hairline = egui::Color32::from_rgb(0x30, 0x36, 0x3D);
+    let amber = egui::Color32::from_rgb(0xF5, 0x9E, 0x0B);
+    style.spacing.item_spacing = egui::vec2(11.0, 6.0);
+    style.spacing.button_padding = egui::vec2(8.0, 4.0);
+    let v = &mut style.visuals;
+    v.panel_fill = surface;
+    v.window_fill = raised;
+    v.extreme_bg_color = input;
+    let w = &mut v.widgets;
+    w.noninteractive.bg_fill = input;
+    w.noninteractive.bg_stroke = egui::Stroke::new(1.0, hairline);
+    w.inactive.bg_fill = surface;
+    w.inactive.bg_stroke = egui::Stroke::new(1.0, hairline);
+    w.hovered.bg_fill = raised;
+    w.hovered.bg_stroke = egui::Stroke::new(1.0, hairline);
+    w.active.bg_fill = amber;
+    w.active.bg_stroke = egui::Stroke::new(1.0, amber);
+    w.open.bg_fill = raised;
+    w.open.bg_stroke = egui::Stroke::new(1.0, hairline);
+    // radii: cards/pills 12 (sheet 14 / compact 10 follow the theme's dialogs)
+    w.noninteractive.corner_radius = egui::CornerRadius::same(12);
+    w.inactive.corner_radius = egui::CornerRadius::same(12);
+    w.hovered.corner_radius = egui::CornerRadius::same(12);
+    w.active.corner_radius = egui::CornerRadius::same(12);
+    w.open.corner_radius = egui::CornerRadius::same(12);
+    ui.set_style(style);
+}
+
+/// Global chrome (window/panel backgrounds) on the Binz World ladder; call after the theme syncs.
+pub fn apply_binz_chrome(ctx: &egui::Context) {
+    let surface = egui::Color32::from_rgb(0x16, 0x1B, 0x22);
+    let raised = egui::Color32::from_rgb(0x1B, 0x21, 0x30);
+    let input = egui::Color32::from_rgb(0x0F, 0x14, 0x1B);
+    ctx.global_style_mut(|s| {
+        s.visuals.panel_fill = surface;
+        s.visuals.window_fill = raised;
+        s.visuals.extreme_bg_color = input;
+    });
 }
 
 #[cfg(test)]
